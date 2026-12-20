@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PQC / SIGN : Pengamanan Dokumen & Identitas Digital</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">PQC / SIGN</span>
+        <span class="brand-sub">ML-DSA · SLH-DSA · RSA · ECDSA</span>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Navigasi Modul">
+        <button class="tab active" role="tab" aria-selected="true" aria-controls="panel-dokumen" id="tab-dokumen" data-tab="dokumen">
+          <span class="tab-num">01</span> DOKUMEN
+        </button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-tamper" id="tab-tamper" data-tab="tamper">
+          <span class="tab-num">02</span> TAMPER
+        </button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-identitas" id="tab-identitas" data-tab="identitas">
+          <span class="tab-num">03</span> IDENTITAS
+        </button>
+      </nav>
+    </header>
+
+    <section class="algo-strip" aria-label="Pilih Algoritma Kriptografi">
+      <div class="algo-grid" id="algo-grid">
+        <button class="algo-btn active" data-algo="ML-DSA-65" type="button">
+          <span class="algo-name">ML-DSA-65</span>
+          <span class="algo-meta">FIPS 204 · PQC</span>
+        </button>
+        <button class="algo-btn" data-algo="SLH-DSA-SHA2-128s" type="button">
+          <span class="algo-name">SLH-DSA-SHA2-128s</span>
+          <span class="algo-meta">FIPS 205 · PQC</span>
+        </button>
+        <button class="algo-btn" data-algo="RSA-2048" type="button">
+          <span class="algo-name">RSA-2048</span>
+          <span class="algo-meta">PSS · KLASIK</span>
+        </button>
+        <button class="algo-btn" data-algo="ECDSA-P256" type="button">
+          <span class="algo-name">ECDSA-P256</span>
+          <span class="algo-meta">P-256 · KLASIK</span>
+        </button>
+      </div>
+    </section>
+
+    <main class="content">
+      <!-- TAB 01: DOKUMEN -->
+      <section class="panel active" id="panel-dokumen" role="tabpanel" aria-labelledby="tab-dokumen">
+        <div class="key-bar">
+          <div class="key-info">
+            <span class="label">KEYPAIR AKTIF</span>
+            <span class="mono" id="key-status">Memeriksa status kunci...</span>
+          </div>
+          <div class="key-actions">
+            <button type="button" class="btn btn-primary" id="btn-keygen">GENERATE KEYPAIR</button>
+            <button type="button" class="btn btn-outline" id="btn-download-pub" disabled>UNDUH .PUB</button>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <!-- SIGN PANEL -->
+          <div class="box">
+            <div class="box-head">
+              <h2>TANDA TANGAN</h2>
+              <span class="tag" id="sign-algo-tag">ML-DSA-65</span>
+            </div>
+
+            <div class="mode-row" role="group" aria-label="Sumber Kunci Tanda Tangan">
+              <button type="button" class="mode-btn active" data-sign-mode="server">KUNCI SERVER</button>
+              <button type="button" class="mode-btn" data-sign-mode="certificate" id="btn-sign-mode-cert">SERTIFIKAT IDENTITAS</button>
+            </div>
+
+            <div class="inline-note hidden" id="sign-cert-banner"></div>
+
+            <div class="field">
+              <div class="field-head">
+                <label class="label" for="sign-file">DOKUMEN (SHA-256 PRE-HASH)</label>
+                <button type="button" class="link-btn" id="btn-sample-sign">BUAT FILE CONTOH</button>
+              </div>
+              <label class="dropzone" for="sign-file" id="sign-dropzone" tabindex="0">
+                <input type="file" id="sign-file" class="sr-only">
+                <span class="drop-title" id="sign-file-label">PILIH ATAU TARIK BERKAS KE SINI</span>
+                <span class="drop-sub" id="sign-file-meta">Maks. 10 MB · format bebas</span>
+              </label>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block" id="btn-sign">TANDA TANGAN DOKUMEN</button>
+
+            <div class="feedback hidden" id="sign-error" role="alert"></div>
+
+            <div class="result-area" id="sign-result">
+              <div class="empty-state">Belum ada tanda tangan dibuat.</div>
+            </div>
+          </div>
+
+          <!-- VERIFY PANEL -->
+          <div class="box">
+            <div class="box-head">
+              <h2>VERIFIKASI</h2>
+              <span class="tag" id="verify-mode-tag">KUNCI AKTIF</span>
+            </div>
+
+            <div class="mode-row" role="group" aria-label="Mode Kunci Verifikasi">
+              <button type="button" class="mode-btn active" data-verify-mode="active">KUNCI AKTIF</button>
+              <button type="button" class="mode-btn" data-verify-mode="custom_key">FILE .PUB</button>
+              <button type="button" class="mode-btn" data-verify-mode="certificate">SERTIFIKAT .JSON</button>
+            </div>
+
+            <div class="field">
+              <label class="label" for="verify-file">DOKUMEN</label>
+              <label class="dropzone compact" for="verify-file" id="verify-dropzone" tabindex="0">
+                <input type="file" id="verify-file" class="sr-only">
+                <span class="drop-title" id="verify-file-label">PILIH DOKUMEN YANG DIVERIFIKASI</span>
+              </label>
+            </div>
+
+            <div class="field">
+              <label class="label" for="verify-sig-file">TANDA TANGAN (.SIG)</label>
+              <label class="dropzone compact" for="verify-sig-file" id="verify-sig-dropzone" tabindex="0">
+                <input type="file" id="verify-sig-file" class="sr-only" accept=".sig,*/*">
+                <span class="drop-title" id="verify-sig-label">PILIH FILE .SIG</span>
+              </label>
+            </div>
+
+            <div class="field hidden" id="verify-pub-group">
+              <label class="label" for="verify-pub-file">KUNCI PUBLIK (.PUB)</label>
+              <label class="dropzone compact" for="verify-pub-file" tabindex="0">
+                <input type="file" id="verify-pub-file" class="sr-only" accept=".pub,*/*">
+                <span class="drop-title" id="verify-pub-label">PILIH FILE .PUB</span>
+              </label>
+            </div>
+
+            <div class="field hidden" id="verify-cert-group">
+              <div class="field-head">
+                <label class="label" for="verify-cert-file">SERTIFIKAT IDENTITAS (.JSON)</label>
+                <button type="button" class="link-btn hidden" id="btn-use-issued-cert">PAKAI SERTIFIKAT TERAKHIR</button>
+              </div>
+              <label class="dropzone compact" for="verify-cert-file" tabindex="0">
+                <input type="file" id="verify-cert-file" class="sr-only" accept=".json,application/json">
+                <span class="drop-title" id="verify-cert-label">PILIH FILE SERTIFIKAT .JSON</span>
+              </label>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block" id="btn-verify">VERIFIKASI DOKUMEN</button>
+
+            <div class="feedback hidden" id="verify-error" role="alert"></div>
+
+            <div class="result-area" id="verify-result">
+              <div class="empty-state">Unggah dokumen dan signature untuk memverifikasi.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 02: TAMPER TEST -->
+      <section class="panel" id="panel-tamper" role="tabpanel" aria-labelledby="tab-tamper">
+        <div class="box">
+          <div class="box-head">
+            <h2>PENGUJIAN TAMPER</h2>
+            <span class="tag" id="tamper-algo-tag">ML-DSA-65</span>
+          </div>
+
+          <div class="tamper-bar">
+            <div class="field grow">
+              <div class="field-head">
+                <label class="label" for="tamper-file">DOKUMEN UJI</label>
+                <button type="button" class="link-btn" id="btn-sample-tamper">BUAT FILE CONTOH</button>
+              </div>
+              <label class="dropzone compact" for="tamper-file" id="tamper-dropzone" tabindex="0">
+                <input type="file" id="tamper-file" class="sr-only">
+                <span class="drop-title" id="tamper-file-label">PILIH BERKAS ATAU PAKAI DOKUMEN TERAKHIR</span>
+              </label>
+            </div>
+            <div class="tamper-actions">
+              <button type="button" class="btn btn-primary" id="btn-run-tamper">UJI ALGORITMA AKTIF</button>
+              <button type="button" class="btn btn-outline" id="btn-run-matrix">UJI SEMUA 4 ALGORITMA</button>
+            </div>
+          </div>
+
+          <div class="feedback hidden" id="tamper-error" role="alert"></div>
+
+          <div class="result-area" id="tamper-result">
+            <div class="empty-state">Jalankan uji untuk membandingkan dokumen asli, modifikasi 1 byte, dan kunci publik salah.</div>
+          </div>
+        </div>
+
+        <div class="box hidden" id="matrix-box">
+          <div class="box-head">
+            <h2>MATRIKS TAMPER 4 ALGORITMA</h2>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-copy-matrix">SALIN MARKDOWN</button>
+          </div>
+          <div class="table-wrap" id="matrix-result"></div>
+        </div>
+      </section>
+
+      <!-- TAB 03: IDENTITAS DIGITAL -->
+      <section class="panel" id="panel-identitas" role="tabpanel" aria-labelledby="tab-identitas">
+        <div class="split-grid">
+          <!-- ISSUE CERTIFICATE -->
+          <div class="box">
+            <div class="box-head">
+              <h2>TERBITKAN SERTIFIKAT</h2>
+              <span class="tag">CA-PQC-UNS</span>
+            </div>
+
+            <div class="field">
+              <label class="label" for="id-nama">NAMA LENGKAP</label>
+              <input type="text" id="id-nama" class="input" placeholder="Contoh: Asril" autocomplete="off">
+            </div>
+
+            <div class="field">
+              <label class="label" for="id-nim">NIM</label>
+              <input type="text" id="id-nim" class="input" placeholder="Contoh: L0124000" autocomplete="off">
+            </div>
+
+            <div class="field">
+              <label class="label" for="id-algo">ALGORITMA SERTIFIKAT</label>
+              <select id="id-algo" class="input">
+                <option value="ML-DSA-65">ML-DSA-65 (FIPS 204 · PQC)</option>
+                <option value="SLH-DSA-SHA2-128s">SLH-DSA-SHA2-128s (FIPS 205 · PQC)</option>
+                <option value="RSA-2048">RSA-2048 (KLASIK)</option>
+                <option value="ECDSA-P256">ECDSA-P256 (KLASIK)</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block" id="btn-issue-cert">TERBITKAN SERTIFIKAT JSON</button>
+
+            <div class="feedback hidden" id="issue-error" role="alert"></div>
+
+            <div class="result-area" id="issue-result">
+              <div class="empty-state">Isi nama dan NIM untuk menerbitkan sertifikat identitas bertanda tangan CA.</div>
+            </div>
+          </div>
+
+          <!-- VERIFY CERTIFICATE -->
+          <div class="box">
+            <div class="box-head">
+              <h2>VERIFIKASI SERTIFIKAT</h2>
+              <span class="tag">JSON DETERMINISTIK</span>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label class="label" for="cert-json-input">SERTIFIKAT JSON</label>
+                <label class="link-btn" for="cert-upload-input" tabindex="0">UNGGAH .JSON</label>
+                <input type="file" id="cert-upload-input" class="sr-only" accept=".json,application/json">
+              </div>
+              <textarea id="cert-json-input" class="textarea mono" rows="10" placeholder='{"certificate_data": {...}, "issuer_signature_b64": "..."}'></textarea>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary grow" id="btn-verify-cert">VERIFIKASI SERTIFIKAT</button>
+              <button type="button" class="btn btn-outline" id="btn-tamper-cert">UBAH 1 HURUF NAMA</button>
+            </div>
+
+            <div class="feedback hidden" id="cert-verify-error" role="alert"></div>
+
+            <div class="result-area" id="cert-verify-result">
+              <div class="empty-state">Tempel atau unggah sertifikat JSON untuk diperiksa terhadap kunci CA.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>UAS KRIPTOGRAFI · INFORMATIKA UNS</span>
+      <span>SHA-256 PRE-HASH · LIBOQS</span>
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
